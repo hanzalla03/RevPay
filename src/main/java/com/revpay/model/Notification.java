@@ -1,0 +1,20 @@
+package com.revpay.model;
+
+public class Notification {
+    private int notifId;
+    private int userId;
+    private String message;
+    private boolean read;
+
+    public int getNotifId() { return notifId; }
+    public void setNotifId(int notifId) { this.notifId = notifId; }
+
+    public int getUserId() { return userId; }
+    public void setUserId(int userId) { this.userId = userId; }
+
+    public String getMessage() { return message; }
+    public void setMessage(String message) { this.message = message; }
+
+    public boolean isRead() { return read; }
+    public void setRead(boolean read) { this.read = read; }
+}
