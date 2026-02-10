@@ -10,16 +10,15 @@ import java.sql.ResultSet;
 
 public class UserDAO {
 
-    // REGISTER USER (bcrypt password + pin)
+    // ================= REGISTER =================
     public boolean register(User user) {
-        try {
-            Connection con = DBConnection.getConnection();
 
-            String sql = "INSERT INTO users " +
-                    "(full_name, email, phone, password, pin) " +
-                    "VALUES (?,?,?,?,?)";
+        String sql = "INSERT INTO users(full_name, email, phone, password, pin) " +
+                "VALUES (?,?,?,?,?)";
 
-            PreparedStatement ps = con.prepareStatement(sql);
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
             ps.setString(1, user.getFullName());
             ps.setString(2, user.getEmail());
             ps.setString(3, user.getPhone());
@@ -34,36 +33,30 @@ public class UserDAO {
         }
     }
 
-    // LOGIN USER (ALL SAFETY CHECKS)
+    // ================= LOGIN =================
     public User login(String email, String password) {
-        try {
-            Connection con = DBConnection.getConnection();
 
-            String sql = "SELECT * FROM users WHERE email = ?";
-            PreparedStatement ps = con.prepareStatement(sql);
+        String sql = "SELECT * FROM users WHERE email = ?";
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
             ps.setString(1, email);
-
             ResultSet rs = ps.executeQuery();
 
             if (rs.next()) {
 
                 String hashedPassword = rs.getString("password");
 
-                // 🔐 SAFETY CHECK (legacy plain password protection)
-                if (!hashedPassword.startsWith("$2a$")) {
-                    System.out.println(
-                            "Password not encrypted. Please re-register.");
-                    return null;
-                }
-
-                // bcrypt verify
                 if (PasswordUtil.verify(password, hashedPassword)) {
+
                     User user = new User();
                     user.setUserId(rs.getInt("user_id"));
                     user.setFullName(rs.getString("full_name"));
                     user.setEmail(rs.getString("email"));
                     user.setPhone(rs.getString("phone"));
                     user.setPin(rs.getString("pin"));
+
                     return user;
                 }
             }
@@ -73,5 +66,27 @@ public class UserDAO {
             e.printStackTrace();
             return null;
         }
+    }
+
+    // ================= GET USER ID BY EMAIL =================
+    public int getUserIdByEmail(String email) {
+
+        String sql = "SELECT user_id FROM users WHERE email = ?";
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, email);
+            ResultSet rs = ps.executeQuery();
+
+            if (rs.next()) {
+                return rs.getInt("user_id");
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return -1; // user not found
     }
 }
